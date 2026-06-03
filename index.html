@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Equilibrio Líquido-Vapor (Modelo de Margules)</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="brand-section">
+                <h1>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary)"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    Simulador VLE: Modelo de Margules y Antoine
+                </h1>
+                <p>Termodinámica de Equilibrio de Fases para Sistemas Binarios No Ideales</p>
+            </div>
+            <div>
+                <button class="btn btn-secondary" id="btn-reset-exercise">Restaurar Ejercicio Original</button>
+            </div>
+        </header>
+
+        <!-- Alert Informativo -->
+        <div class="alert alert-info">
+            <span class="alert-icon">💡</span>
+            <div>
+                <strong>Ejercicio en la Imagen:</strong> Sistema binario <strong>Acetona(1) / Metanol(2) a 1 atm (101.325 kPa)</strong>. 
+                Los parámetros de Margules son <em>A₂₁ = 0.2798</em> y <em>A₁₂ = 0.2634</em>. El simulador te permite ver el diagrama ELV completo y resolver paso a paso para cualquier fracción molar del líquido.
+            </div>
+        </div>
+
+        <!-- Dashboard Layout -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Column: Controls -->
+            <aside class="glass-panel">
+                <h2 class="panel-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.5 1z"/></svg>
+                    Parámetros del Sistema
+                </h2>
+                
+                <!-- Selector de Sistema -->
+                <div class="form-group">
+                    <label for="system-select">Selección de Mezcla</label>
+                    <select id="system-select">
+                        <option value="acetone-methanol" selected>Acetona(1) / Metanol(2) (Ejercicio)</option>
+                        <option value="benzene-toluene">Benceno(1) / Tolueno(2) (Ideal)</option>
+                        <option value="ethanol-water">Etanol(1) / Agua(2) (Azeótropo)</option>
+                        <option value="chloroform-acetone">Cloroformo(1) / Acetona(2) (Desv. Negativa)</option>
+                        <option value="custom">Personalizado...</option>
+                    </select>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.05); margin: 1.25rem 0;">
+
+                <!-- Nombres de Componentes -->
+                <div class="form-group row">
+                    <div>
+                        <label for="comp1-name">Componente 1</label>
+                        <input type="text" id="comp1-name" value="Acetona (1)" disabled>
+                    </div>
+                    <div>
+                        <label for="comp2-name">Componente 2</label>
+                        <input type="text" id="comp2-name" value="Metanol (2)" disabled>
+                    </div>
+                </div>
+
+                <!-- Presión del Sistema -->
+                <div class="form-group row">
+                    <div>
+                        <label for="sys-pressure">Presión Total</label>
+                        <input type="number" id="sys-pressure" value="101.325" step="any">
+                    </div>
+                    <div>
+                        <label for="pressure-unit">Unidad</label>
+                        <select id="pressure-unit">
+                            <option value="kPa" selected>kPa</option>
+                            <option value="atm">atm</option>
+                            <option value="mmHg">mmHg</option>
+                            <option value="bar">bar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Parámetros Margules -->
+                <div class="form-group row">
+                    <div>
+                        <label for="margules-a12">Parámetro A₁₂</label>
+                        <input type="number" id="margules-a12" value="0.2634" step="0.0001" disabled>
+                    </div>
+                    <div>
+                        <label for="margules-a21">Parámetro A₂₁</label>
+                        <input type="number" id="margules-a21" value="0.2798" step="0.0001" disabled>
+                    </div>
+                </div>
+
+                <!-- Constantes Antoine Componente 1 -->
+                <h3 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin: 1.25rem 0 0.5rem; letter-spacing: 0.05em;">Ecuación Antoine Comp. 1</h3>
+                <div class="form-group row">
+                    <div>
+                        <label for="antoine-a1">A</label>
+                        <input type="number" id="antoine-a1" value="14.3145" step="0.0001" disabled>
+                    </div>
+                    <div>
+                        <label for="antoine-b1">B</label>
+                        <input type="number" id="antoine-b1" value="2756.22" step="0.01" disabled>
+                    </div>
+                    <div>
+                        <label for="antoine-c1">C</label>
+                        <input type="number" id="antoine-c1" value="228.06" step="0.01" disabled>
+                    </div>
+                </div>
+
+                <!-- Constantes Antoine Componente 2 -->
+                <h3 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin: 1.25rem 0 0.5rem; letter-spacing: 0.05em;">Ecuación Antoine Comp. 2</h3>
+                <div class="form-group row">
+                    <div>
+                        <label for="antoine-a2">A</label>
+                        <input type="number" id="antoine-a2" value="16.5785" step="0.0001" disabled>
+                    </div>
+                    <div>
+                        <label for="antoine-b2">B</label>
+                        <input type="number" id="antoine-b2" value="3638.27" step="0.01" disabled>
+                    </div>
+                    <div>
+                        <label for="antoine-c2">C</label>
+                        <input type="number" id="antoine-c2" value="239.5" step="0.01" disabled>
+                    </div>
+                </div>
+
+                <!-- Interactive slider for analysis -->
+                <div class="slider-container" style="margin-top: 1.5rem;">
+                    <div class="slider-header">
+                        <label for="x1-slider" style="margin-bottom: 0;">Fracción Líquida x₁</label>
+                        <span class="slider-value" id="x1-val">0.400</span>
+                    </div>
+                    <input type="range" id="x1-slider" min="0" max="1" step="0.001" value="0.40">
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.4rem; text-align: center;">Desliza para calcular paso a paso este punto específico.</p>
+                </div>
+            </aside>
+
+            <!-- Right Column: Visualizations & Summary -->
+            <main>
+                <div class="glass-panel" style="margin-bottom: 2rem;">
+                    <!-- Tabs Navigation -->
+                    <div class="tabs-nav">
+                        <button class="tab-btn active" data-target="txy-tab">Diagrama T-x-y</button>
+                        <button class="tab-btn" data-target="xy-tab">Diagrama x-y</button>
+                        <button class="tab-btn" data-target="gamma-tab">Coeficientes Actividad (γ)</button>
+                    </div>
+
+                    <!-- Tab Content -->
+                    <div id="txy-tab" class="tab-content active">
+                        <div class="chart-container">
+                            <canvas id="txyChartCanvas"></canvas>
+                        </div>
+                    </div>
+                    <div id="xy-tab" class="tab-content">
+                        <div class="chart-container">
+                            <canvas id="xyChartCanvas"></canvas>
+                        </div>
+                    </div>
+                    <div id="gamma-tab" class="tab-content">
+                        <div class="chart-container">
+                            <canvas id="gammaChartCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Summary Metadata -->
+                <div class="exercise-meta">
+                    <div class="meta-card accent-success">
+                        <div class="label">Frac. Líquido x₁</div>
+                        <div class="val" id="current-x1-display">0.400</div>
+                    </div>
+                    <div class="meta-card accent-warning">
+                        <div class="label">Frac. Vapor y₁</div>
+                        <div class="val" id="current-y1-display">0.512</div>
+                    </div>
+                    <div class="meta-card accent-danger">
+                        <div class="label">Temp. Burbuja T</div>
+                        <div class="val" id="current-T-display">58.50 °C</div>
+                    </div>
+                    <div class="meta-card accent-purple">
+                        <div class="label">Presencia Azeótropo</div>
+                        <div class="val" id="az-card-val">No detectado</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Section: Step-by-Step Exercise Solver -->
+        <section class="glass-panel" style="margin-top: 1rem;">
+            <h2 class="panel-title" style="border-bottom: none; margin-bottom: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                Resolución del Ejercicio Paso a Paso (Punto Seleccionado)
+            </h2>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                A continuación se desglosan los cálculos termodinámicos completos aplicando la Ley de Raoult Modificada con los coeficientes de actividad de Margules y la ecuación de Antoine, evaluados a la fracción molar del líquido seleccionada.
+            </p>
+
+            <div class="flow-container">
+                <!-- Paso 1 -->
+                <div class="flow-step active">
+                    <div class="step-num">Paso 1</div>
+                    <h3 class="step-title">Definición de Variables del Punto</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Cálculo de fracciones molares de alimentación y recopilación de parámetros conocidos:</p>
+                    <pre class="step-calc" id="step-1-code">Cargando...</pre>
+                </div>
+
+                <!-- Paso 2 -->
+                <div class="flow-step active">
+                    <div class="step-num">Paso 2</div>
+                    <h3 class="step-title">Evaluación del Modelo de Coeficientes de Actividad (Margules 2 Parámetros)</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Se determinan los coeficientes de actividad (γ) para evaluar la no idealidad de la fase líquida:</p>
+                    <pre class="step-calc" id="step-2-code">Cargando...</pre>
+                </div>
+
+                <!-- Paso 3 -->
+                <div class="flow-step active">
+                    <div class="step-num">Paso 3</div>
+                    <h3 class="step-title">Cálculo de la Temperatura de Burbuja (BUBL T)</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Dado que la presión total P es fija, se realiza una búsqueda numérica de la temperatura T donde la suma de las presiones parciales de vapor multiplicadas por la actividad equilibre la presión del sistema:</p>
+                    <pre class="step-calc" id="step-3-code">Cargando...</pre>
+                </div>
+
+                <!-- Paso 4 -->
+                <div class="flow-step active">
+                    <div class="step-num">Paso 4</div>
+                    <h3 class="step-title">Determinación de la Composición de la Fase de Vapor (y₁)</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Aplicando la relación de equilibrio líquido-vapor, hallamos la fracción molar del componente 1 en el vapor condensable:</p>
+                    <pre class="step-calc" id="step-4-code">Cargando...</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Data Table -->
+        <section class="glass-panel">
+            <div class="section-header">
+                <h2 class="panel-title" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+                    Tabla Completa de Datos del Diagrama ELV
+                </h2>
+                <button class="btn btn-secondary" id="btn-export">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Exportar Tabla a CSV
+                </button>
+            </div>
+            
+            <div class="table-wrapper">
+                <table id="vle-table">
+                    <thead>
+                        <tr>
+                            <th>x₁ (Liq)</th>
+                            <th>x₂ (Liq)</th>
+                            <th>γ₁</th>
+                            <th>γ₂</th>
+                            <th>Temp (°C)</th>
+                            <th>y₁ (Vap)</th>
+                            <th>y₂ (Vap)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Inserted dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section: Theoretical Foundations -->
+        <section class="glass-panel">
+            <h2 class="panel-title">Fundamentos Teóricos del Equilibrio Líquido-Vapor (ELV)</h2>
+            <div class="equation-box">
+                <div class="eq-item">
+                    <div class="eq-latex">yᵢ P = xᵢ γᵢ Pᵢˢᵃᵗ(T)</div>
+                    <div class="eq-desc">
+                        <strong>Ley de Raoult Modificada:</strong> Describe el equilibrio líquido-vapor para sistemas no ideales a presiones bajas o moderadas. El coeficiente de actividad <em>γᵢ</em> compensa las desviaciones termodinámicas causadas por las fuerzas intermoleculares en la fase líquida.
+                    </div>
+                </div>
+                
+                <div class="eq-item">
+                    <div class="eq-latex">ln Pˢᵃᵗ = A - B / (T + C)</div>
+                    <div class="eq-desc">
+                        <strong>Ecuación de Antoine:</strong> Modelo semiempírico que predice la presión de saturación de vapor <em>Pˢᵃᵗ</em> en función de la temperatura <em>T</em>. En esta simulación, la presión se calcula en <strong>kPa</strong> y la temperatura en <strong>°C</strong>.
+                    </div>
+                </div>
+
+                <div class="eq-item">
+                    <div class="eq-latex">ln γ₁ = x₂² [ A₁₂ + 2(A₂₁ - A₁₂)x₁ ]</div>
+                    <div class="eq-desc">
+                        <strong>Modelo de Margules (2 Parámetros):</strong> Expresa el exceso de energía libre de Gibbs de la solución líquida binaria. Los coeficientes de actividad resultantes reflejan la afinidad molecular. Si <em>A₁₂ = A₂₁ = 0</em>, los coeficientes <em>γ = 1</em> y el sistema se comporta de forma ideal (Ley de Raoult).
+                    </div>
+                </div>
+
+                <div class="eq-item">
+                    <div class="eq-latex">Azeótropo: xᵢ = yᵢ</div>
+                    <div class="eq-desc">
+                        <strong>Azeótropo:</strong> Punto de la mezcla en el cual la fase líquida y de vapor tienen composiciones idénticas, comportándose como una sustancia pura. Para sistemas con fuerte desviación positiva (como Etanol/Agua), la curva ELV cruza la línea diagonal y se forma un mínimo de temperatura de ebullición. En el sistema Acetona/Metanol con los parámetros del ejercicio, existe una desviación positiva moderada, pero no llega a formar un azeótropo a 1 atm.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
